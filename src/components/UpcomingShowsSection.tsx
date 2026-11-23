@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { useLocale } from "@/lib/LocaleContext";
+import { normalizeSoundCloudArtworkUrl } from "@/lib/soundcloud/artwork";
 
 function formatDayHeading(dateStr, locale) {
   const date = new Date(dateStr + "T00:00:00");
@@ -30,6 +31,11 @@ function groupShowsByDate(shows) {
 function ShowLine({ show }) {
   const tags = show.tags && show.tags.length ? show.tags : null;
 
+  // Vignette de 64 px : 200 px pour écran normal, 300 px pour Retina
+  const src1x = normalizeSoundCloudArtworkUrl(show.image, "t200x200");
+  const src2x = normalizeSoundCloudArtworkUrl(show.image, "t300x300");
+  const srcSet = `${src1x} 1x, ${src2x} 2x`;
+
   return (
     <div className="flex items-center gap-3 py-1.5 group">
       {show.image && (
@@ -37,7 +43,11 @@ function ShowLine({ show }) {
           {show.link ? (
             <Link href={show.link}>
               <img
-                src={show.image}
+                src={src1x}
+                srcSet={srcSet}
+                width={64}
+                height={64}
+                loading="lazy"
                 alt={show.title}
                 className="w-full h-full object-cover"
                 onError={(e) => {
@@ -47,7 +57,11 @@ function ShowLine({ show }) {
             </Link>
           ) : (
             <img
-              src={show.image}
+              src={src1x}
+              srcSet={srcSet}
+              width={64}
+              height={64}
+              loading="lazy"
               alt={show.title}
               className="w-full h-full object-cover"
               onError={(e) => {

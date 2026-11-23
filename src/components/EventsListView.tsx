@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useLocale } from "@/lib/LocaleContext";
 import { getLocalizedEventText } from "@/lib/eventLocalization";
+import { imgurImage } from "@/lib/imgur";
 
 function formatDate(dateStr, locale) {
   const date = new Date(dateStr + "T00:00:00");
@@ -18,13 +19,22 @@ function formatDate(dateStr, locale) {
 function EventCard({ event, locale, muted }) {
   const title = getLocalizedEventText(event, "title", locale);
   const shortDescription = getLocalizedEventText(event, "shortDescription", locale);
+
+  // Affichage max ~320 px : 640 px suffit même sur Retina
+  const srcM = imgurImage(event.image, "m");
+  const srcL = imgurImage(event.image, "l");
+  const srcH = imgurImage(event.image, "h");
+
   return (
     <div className={`flex flex-col items-center text-center ${muted ? "opacity-70" : ""}`}>
       {event.image && (
         <div className="w-full mb-4 flex items-center justify-center px-2">
           <Link href={`/events/${event.slug}`} className="block w-full max-w-[260px] md:max-w-xs">
             <img
-              src={event.image}
+              src={srcL}
+              srcSet={`${srcM} 320w, ${srcL} 640w, ${srcH} 1024w`}
+              sizes="(max-width: 768px) 260px, 320px"
+              loading="lazy"
               alt={title}
               className="w-full h-auto object-contain rounded-lg mx-auto"
               onError={(e) => {

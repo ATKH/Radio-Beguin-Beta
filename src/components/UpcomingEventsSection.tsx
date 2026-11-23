@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/LocaleContext";
 import { getLocalizedEventText } from "@/lib/eventLocalization";
+import { imgurImage } from "@/lib/imgur";
 import { useState, useEffect } from "react";
 
 function formatEventDate(dateStr, locale) {
@@ -55,6 +56,11 @@ export default function UpcomingEventsSection({ events = [] }) {
   const title = getLocalizedEventText(currentEvent, "title", locale);
   const shortDescription = getLocalizedEventText(currentEvent, "shortDescription", locale);
 
+  // 220 px desktop, pleine largeur mobile : 640 px couvre le Retina
+  const srcM = imgurImage(currentEvent.image, "m");
+  const srcL = imgurImage(currentEvent.image, "l");
+  const srcH = imgurImage(currentEvent.image, "h");
+
   return (
     <section>
       <div className="flex items-center justify-between gap-3 mb-4">
@@ -91,7 +97,9 @@ export default function UpcomingEventsSection({ events = [] }) {
               className="block w-full sm:w-[220px] shrink-0"
             >
               <img
-                src={currentEvent.image}
+                src={srcL}
+                srcSet={`${srcM} 320w, ${srcL} 640w, ${srcH} 1024w`}
+                sizes="(max-width: 640px) 100vw, 220px"
                 alt={title}
                 className="w-full h-auto object-contain rounded-lg"
               />

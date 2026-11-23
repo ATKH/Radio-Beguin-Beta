@@ -5,6 +5,7 @@ import React from "react";
 import BackLink from "@/components/BackLink";
 import { useLocale } from "@/lib/LocaleContext";
 import { getLocalizedEventText } from "@/lib/eventLocalization";
+import { imgurImage } from "@/lib/imgur";
 
 function formatDate(dateStr, locale) {
   const date = new Date(dateStr + "T00:00:00");
@@ -24,6 +25,10 @@ export default function EventDetailView({ event }) {
   const fullDescription = getLocalizedEventText(event, "fullDescription", locale);
   const artists = event.artists || [];
 
+  // Affiche principale de la page : visible dès l'arrivée, donc pas de lazy
+  const srcL = imgurImage(event.image, "l");
+  const srcH = imgurImage(event.image, "h");
+
   return (
     <div className="min-h-screen bg-background text-foreground max-w-5xl mx-auto px-4 md:px-8 pt-2 pb-8 md:pt-3">
       <div className="mb-6">
@@ -34,7 +39,10 @@ export default function EventDetailView({ event }) {
         {event.image && (
           <div className="flex justify-center">
             <img
-              src={event.image}
+              src={srcH}
+              srcSet={`${srcL} 640w, ${srcH} 1024w`}
+              sizes="(max-width: 768px) 280px, 384px"
+              fetchPriority="high"
               alt={title}
               className="w-full max-w-[280px] md:max-w-sm h-auto object-contain rounded-lg"
             />
