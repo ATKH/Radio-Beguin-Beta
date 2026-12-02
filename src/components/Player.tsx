@@ -2,7 +2,7 @@
 
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Play, Pause, ArrowLeft, ExternalLink } from 'lucide-react';
+import { Play, Pause, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePlayer } from '@/lib/PlayerContext';
 import { useTheme } from '@/lib/ThemeContext';
@@ -20,6 +20,11 @@ const RADIO_STREAM_AAC_URL: string | null = null;
 const RADIO_STREAM_HLS_URL = null;
 const TRACK_INFO_URL = '/api/live-track';
 const PLAYBACK_STORAGE_KEY = 'radio-beguin:playback-state';
+// Épisodes SoundCloud : deux modes, choisis par la variable NEXT_PUBLIC_USE_SC_EMBED
+//  - 'true'  : lecteur SoundCloud intégré, visible (l'ancien mode, sert aussi de repli)
+//  - sinon   : lecteur personnalisé du site. Une iframe SoundCloud invisible fait le son et on la pilote
+//              avec l'API Widget officielle (aucune clé requise, contrairement à l'ancienne route /api/sc-play).
+// Variable lue à la compilation : après un changement, il faut redéployer.
 const USE_SOUNDCLOUD_EMBED = process.env.NEXT_PUBLIC_USE_SC_EMBED === 'true';
 
 // Firefox : le serveur des médias à la demande ignore les requêtes partielles (Range)
@@ -62,11 +67,17 @@ const SC_WIDGET_USER = false;
 // et l'épisode repart du début).
 const SC_DARK_WRAPPER = 'bg-white px-4 py-[10px]';
 
-// API officielle du lecteur SoundCloud intégré (https://w.soundcloud.com/player/api.js) :
-// elle sert ici uniquement à savoir si le lecteur est en lecture ou en pause.
+// API officielle du lecteur SoundCloud intégré (https://w.soundcloud.com/player/api.js).
+// Mode intégré : sert uniquement à savoir si le lecteur est en lecture ou en pause.
+// Mode personnalisé : sert à piloter l'iframe invisible (lecture, pause, position, durée).
+type ScEventData = { currentPosition?: number; relativePosition?: number };
 type ScWidget = {
-  bind: (event: string, callback: () => void) => void;
+  bind: (event: string, callback: (data?: ScEventData) => void) => void;
   unbind: (event: string) => void;
+  toggle: () => void;
+  seekTo: (milliseconds: number) => void;
+  getDuration: (callback: (milliseconds: number) => void) => void;
+  isPaused: (callback: (paused: boolean) => void) => void;
 };
 declare global {
   interface Window {
@@ -94,6 +105,13 @@ function loadScWidgetApi(): Promise<void> {
   return scApiPromise;
 }
 
+// Logo SoundCloud officiel (obligatoire en lecteur personnalisé, avec un lien vers la page du morceau).
+// Fichiers dans /public (le chemin commence à la racine de public : /public/x.webp -> '/x.webp').
+// Logo noir pour le thème clair, logo blanc pour le thème sombre.
+const SC_LOGO_LIGHT_BG = '/soundcloud-logo-black.webp';
+const SC_LOGO_DARK_BG = '/soundcloud-logo-white.webp';
+// Taille du logo : classes h-7 (mobile) et sm:h-9 (ordinateur) sur l'image, dans le lecteur plus bas
+
 // Page de l'épisode sur le site
 const getEpisodePageUrl = (episode: PodcastEpisode) => `/shows/${episode.id}`;
 
@@ -117,6 +135,7 @@ async function resolveStreamSource(episode: PodcastEpisode): Promise<ResolvedStr
   if (!episode?.id) return null;
   // Épisodes à la demande AzuraCast : l'URL audio est directe
   if (episode.id.startsWith('az:')) return { url: episode.audioUrl, protocol: 'progressive' };
+  // Ancienne route SoundCloud (n'est plus utilisée tant que le lecteur personnalisé est actif)
   const url = `/api/sc-play/${episode.id}?ts=${Date.now()}`;
   return { url, protocol: 'progressive' };
 }
@@ -151,7 +170,14 @@ export default function Player() {
   const isDark = theme === 'dark';
   // Épisode issu des playlists AzuraCast (jamais affiché dans le widget SoundCloud)
   const isOnDemand = !!currentEpisode?.id?.startsWith('az:');
-  const showScEmbed = USE_SOUNDCLOUD_EMBED && activePlayer === 'podcast' && !isOnDemand;
+  // L'API du lecteur SoundCloud n'a pas pu être chargée (bloqueur de pub, réseau) :
+  // on se rabat sur le lecteur intégré visible, qui fonctionne sans elle
+  const [scApiFailed, setScApiFailed] = useState(false);
+  const isScPodcast = activePlayer === 'podcast' && !isOnDemand;
+  const useScEmbed = USE_SOUNDCLOUD_EMBED || scApiFailed;
+  const showScEmbed = useScEmbed && isScPodcast;
+  // Lecteur personnalisé : iframe SoundCloud invisible, pilotée par l'API Widget
+  const showScCustom = !useScEmbed && isScPodcast && !!currentEpisode?.link;
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTrack, setCurrentTrack] = useState<{ title: string; artist: string } | null>(null);
@@ -161,6 +187,7 @@ export default function Player() {
   // Lecteur SoundCloud intégré : joue-t-il en ce moment ? (sert à afficher ou non le titre du site)
   const [scPlaying, setScPlaying] = useState(false);
   const scIframeRef = useRef<HTMLIFrameElement>(null);
+  const scWidgetRef = useRef<ScWidget | null>(null);
   const [liveStreamUrl, setLiveStreamUrl] = useState(DEFAULT_RADIO_STREAM_URL);
   const resumeIntentRef = useRef<{ shouldResume: boolean; target: 'live' | 'podcast' | null }>({
     shouldResume: false,
@@ -303,6 +330,12 @@ export default function Player() {
 
   const PLAYER_MIN_HEIGHT = 58;
 
+  // Podcast SoundCloud : « Titre • Artiste (date) » est coupé au premier « • » pour reprendre
+  // la présentation du direct (titre en gras, artiste en gris)
+  const episodeTitleParts = (currentEpisode?.title ?? '').split(/\s+•\s+/);
+  const episodeTitle = episodeTitleParts[0] ?? '';
+  const episodeArtist = episodeTitleParts.slice(1).join(' • ');
+
   // Titre et artiste affichés dans la barre : ceux du direct, ou de la playlist en cours
   const onDemandMeta = isOnDemand ? getOnDemandMeta(currentEpisode) : null;
   const displayTrack = onDemandMeta
@@ -415,7 +448,8 @@ export default function Player() {
 
   // Gestion audio (MP3 / HLS / Live)
   useEffect(() => {
-    if (showScEmbed) return;
+    // Épisodes SoundCloud : le son vient de l'iframe SoundCloud, pas de l'élément <audio>
+    if (showScEmbed || showScCustom) return;
     if (!audioRef.current) return;
     const audio = audioRef.current;
     let hlsInstance: Hls | null = null;
@@ -576,7 +610,7 @@ export default function Player() {
   }, [activePlayer, currentEpisode, liveStreamUrl]);
 
   useEffect(() => {
-    if (showScEmbed) return;
+    if (showScEmbed || showScCustom) return;
     const audio = audioRef.current;
     if (!audio) return;
 
@@ -671,6 +705,11 @@ export default function Player() {
 
   const togglePlay = () => {
     if (showScEmbed) return;
+    // Lecteur personnalisé : on commande l'iframe SoundCloud, l'état revient par les événements PLAY / PAUSE
+    if (showScCustom) {
+      scWidgetRef.current?.toggle();
+      return;
+    }
     const audio = audioRef.current;
     if (!audio) return;
 
@@ -715,7 +754,11 @@ export default function Player() {
 
   const onSeek = (e: ChangeEvent<HTMLInputElement>) => {
     const time = Number(e.target.value);
-    if (audioRef.current) audioRef.current.currentTime = time;
+    if (showScCustom) {
+      scWidgetRef.current?.seekTo(time * 1000);
+    } else if (audioRef.current) {
+      audioRef.current.currentTime = time;
+    }
     setCurrentPosition(time);
   };
 
@@ -724,6 +767,7 @@ export default function Player() {
     playLive();
     setCurrentEpisode(null);
     setIsPlaying(false);
+    setScPlaying(false);
   };
 
   useEffect(() => {
@@ -771,47 +815,92 @@ export default function Player() {
     };
   }, []);
 
-  // Écoute lecture / pause du lecteur SoundCloud pour n'afficher le titre du site qu'en lecture
+  // Écoute le lecteur SoundCloud (API Widget officielle) :
+  //  - mode intégré visible : sert seulement à savoir s'il joue (pour afficher le titre du site)
+  //  - mode personnalisé : l'iframe est invisible, on récupère l'état de lecture, la position et la durée
   useEffect(() => {
-    if (!showScEmbed || !currentEpisode) return;
+    if (!(showScEmbed || showScCustom) || !currentEpisode) return;
     const iframe = scIframeRef.current;
     if (!iframe) return;
+    const custom = showScCustom;
     let cancelled = false;
     let widget: ScWidget | null = null;
     setScPlaying(false);
+    if (custom) {
+      setIsPlaying(false);
+      setCurrentPosition(0);
+      setDuration(0);
+    }
 
     loadScWidgetApi()
       .then(() => {
         if (cancelled || !window.SC) return;
         widget = window.SC.Widget(iframe);
+        scWidgetRef.current = widget;
         const events = window.SC.Widget.Events;
-        const on = (event: string, value: boolean) =>
-          widget?.bind(event, () => {
-            if (!cancelled) setScPlaying(value);
+        const setPlaying = (value: boolean) => {
+          setScPlaying(value);
+          if (custom) setIsPlaying(value);
+        };
+        const readDuration = () =>
+          widget?.getDuration((ms) => {
+            if (!cancelled && ms > 0) setDuration(ms / 1000);
           });
-        on(events.PLAY, true);
-        on(events.PLAY_PROGRESS, true); // au cas où « play » serait passé avant la connexion
-        on(events.PAUSE, false);
-        on(events.FINISH, false);
+        const on = (event: string, handler: (data?: ScEventData) => void) =>
+          widget?.bind(event, (data) => {
+            if (!cancelled) handler(data);
+          });
+
+        on(events.PLAY, () => {
+          setPlaying(true);
+          if (custom) readDuration();
+        });
+        on(events.PAUSE, () => setPlaying(false));
+        on(events.FINISH, () => setPlaying(false));
+        on(events.PLAY_PROGRESS, (data) => {
+          if (custom) {
+            if (typeof data?.currentPosition === 'number') setCurrentPosition(data.currentPosition / 1000);
+          } else {
+            setScPlaying(true); // au cas où « play » serait passé avant la connexion
+          }
+        });
+
+        if (custom) {
+          on(events.READY, readDuration);
+          // Si le lecteur était déjà prêt (voire déjà en lecture) avant qu'on se connecte à lui
+          readDuration();
+          widget.isPaused((paused) => {
+            if (!cancelled) setPlaying(!paused);
+          });
+        }
       })
       .catch((err) => {
         console.warn('⚠️ API du lecteur SoundCloud indisponible:', err);
-        // Sans l'API on ne sait pas s'il joue : mieux vaut afficher le titre (quitte à le voir en double)
-        if (!cancelled) setScPlaying(true);
+        if (cancelled) return;
+        if (custom) {
+          // Impossible de piloter l'iframe : repli sur le lecteur SoundCloud intégré, visible
+          setScApiFailed(true);
+        } else {
+          // Sans l'API on ne sait pas s'il joue : mieux vaut afficher le titre (quitte à le voir en double)
+          setScPlaying(true);
+        }
       });
 
     return () => {
       cancelled = true;
+      scWidgetRef.current = null;
       try {
         const events = window.SC?.Widget.Events;
         if (widget && events) {
-          [events.PLAY, events.PLAY_PROGRESS, events.PAUSE, events.FINISH].forEach((e) => widget?.unbind(e));
+          [events.PLAY, events.PLAY_PROGRESS, events.PAUSE, events.FINISH, events.READY].forEach((e) =>
+            widget?.unbind(e)
+          );
         }
       } catch {
         // l'iframe n'existe plus : rien à nettoyer
       }
     };
-  }, [showScEmbed, currentEpisode?.id]);
+  }, [showScEmbed, showScCustom, currentEpisode?.id]);
 
   let innerContent: React.ReactNode;
   if (showScEmbed && currentEpisode && scEmbedUrl) {
@@ -882,7 +971,22 @@ export default function Player() {
   } else {
     innerContent = (
       <>
-        <audio ref={audioRef} preload="auto" />
+        {showScCustom && currentEpisode && scEmbedUrl ? (
+          // Lecteur personnalisé : l'iframe SoundCloud fait le son mais reste invisible.
+          // Pas d'élément <audio> ici : le flux direct est donc coupé pendant l'écoute.
+          <iframe
+            ref={scIframeRef}
+            key={currentEpisode.id}
+            title=""
+            aria-hidden="true"
+            tabIndex={-1}
+            allow="autoplay"
+            src={scEmbedUrl}
+            className="pointer-events-none absolute h-px w-px border-0 opacity-0"
+          />
+        ) : (
+          <audio ref={audioRef} preload="auto" />
+        )}
         {analyserRef.current && isPlaying ? <AudioVisualizer analyser={analyserRef.current} /> : null}
 
         <div className="container mx-auto px-4 py-2 flex flex-col gap-3 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-4 sm:justify-between">
@@ -940,10 +1044,11 @@ export default function Player() {
                 </PlaylistMenu>
               )}
 
-              <div className="w-full min-w-0 overflow-hidden sm:w-auto sm:flex-1 sm:min-w-[200px]">
-                <div className="animate-marquee whitespace-nowrap max-sm:!animate-none max-sm:!whitespace-normal">
+              {/* Une seule ligne même sur mobile : le titre prend la place restante (et défile s'il est trop long) */}
+              <div className="min-w-[120px] flex-1 overflow-hidden sm:min-w-[200px]">
+                <div className="animate-marquee whitespace-nowrap">
                   {displayTrack ? (
-                    <div className="flex flex-wrap items-center gap-x-2 sm:flex-nowrap">
+                    <div className="flex flex-nowrap items-center gap-x-2">
                       {showHref ? (
                         <Link href={showHref} className="text-sm font-semibold underline-offset-4 hover:underline">
                           {displayTrack.title}
@@ -966,7 +1071,8 @@ export default function Player() {
             </div>
           ) : currentEpisode ? (
             <div className="flex flex-col w-full gap-3 sm:flex-row sm:items-center sm:gap-4">
-              <div className="flex flex-wrap items-center gap-3">
+              {/* Mobile : une seule rangée (retour, pochette, lecture, titre) puis la barre de progression */}
+              <div className="flex items-center gap-3 sm:flex-wrap">
                 <Button
                   size="sm"
                   onClick={onClosePodcast}
@@ -976,23 +1082,25 @@ export default function Player() {
                   }`}
                 >
                   <ArrowLeft className="h-4 w-4" />
-                  <span className="text-xs">{t("player.backToLive")}</span>
+                  <span className="sr-only text-xs sm:not-sr-only">{t("player.backToLive")}</span>
                 </Button>
 
-                {!isOnDemand && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    asChild
-                    className={`text-xs px-2 py-1 ${isDark ? 'text-white hover:text-[var(--primary)]' : 'text-[var(--foreground)] hover:text-[var(--primary)]'}`}
-                    aria-label={t("player.soundcloud")}
+                {/* Pochette de l'épisode, lien vers sa page sur le site */}
+                {currentEpisode.artworkUrl ? (
+                  <Link
+                    href={getEpisodePageUrl(currentEpisode)}
+                    aria-label={currentEpisode.title}
+                    className="flex-shrink-0 rounded-md transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-primary/40"
                   >
-                    <a href={currentEpisode.link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1">
-                      <ExternalLink className="h-3 w-3" />
-                      <span className="hidden sm:inline">{t("player.soundcloud")}</span>
-                    </a>
-                  </Button>
-                )}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={currentEpisode.artworkUrl}
+                      alt=""
+                      style={{ width: SC_ARTWORK_SIZE, height: SC_ARTWORK_SIZE }}
+                      className="block rounded-md object-cover"
+                    />
+                  </Link>
+                ) : null}
 
                 <Button
                   variant="ghost"
@@ -1013,11 +1121,24 @@ export default function Player() {
                   )}
                 </Button>
 
-                <div className="flex-1 min-w-[200px] overflow-hidden">
-                  <h3 className="text-sm font-medium truncate">{currentEpisode.title}</h3>
-                  <p className="text-xs opacity-70">
-                    {new Date(currentEpisode.pubDate).toLocaleDateString('fr-FR')}
-                  </p>
+                {/* Même forme que le direct : titre en gras (lien vers l'épisode) • artiste */}
+                <div className="min-w-0 flex-1 overflow-hidden sm:min-w-[200px]">
+                  <div className="animate-marquee whitespace-nowrap max-sm:!animate-none max-sm:!whitespace-normal">
+                    <div className="flex flex-col leading-tight sm:flex-row sm:items-center sm:gap-x-2">
+                      <Link
+                        href={getEpisodePageUrl(currentEpisode)}
+                        className="text-sm font-semibold underline-offset-4 hover:underline"
+                      >
+                        {episodeTitle}
+                      </Link>
+                      {episodeArtist ? (
+                        <>
+                          <span className="hidden text-sm opacity-60 sm:inline">•</span>
+                          <span className="text-xs opacity-70 sm:text-sm">{episodeArtist}</span>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -1029,12 +1150,28 @@ export default function Player() {
                   value={currentPosition}
                   onChange={onSeek}
                   step={0.1}
-                  className="soundcloud-range flex-1"
+                  className="soundcloud-range min-w-0 flex-1"
                   aria-label="Progression du podcast"
                 />
-                <div className="text-xs w-24 text-right tabular-nums opacity-70">
-                  {formatDuration(currentPosition)} / {formatDuration(duration)}
+                <div className="whitespace-nowrap text-right text-xs tabular-nums opacity-70 sm:w-12">
+                  {formatDuration(currentPosition)}
                 </div>
+                {/* Logo officiel SoundCloud, lien vers la page du morceau sur SoundCloud */}
+                <a
+                  href={currentEpisode.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={t("player.soundcloud")}
+                  aria-label={t("player.soundcloud")}
+                  className="flex-shrink-0 transition-opacity hover:opacity-80"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={isDark ? SC_LOGO_DARK_BG : SC_LOGO_LIGHT_BG}
+                    alt="SoundCloud"
+                    className="block h-7 w-auto sm:h-9"
+                  />
+                </a>
               </div>
             </div>
           ) : null}
