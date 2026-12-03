@@ -831,6 +831,10 @@ export default function Player() {
       setCurrentPosition(0);
       setDuration(0);
     }
+    // Aide au diagnostic : visible dans la console du navigateur (F12)
+    console.info('[SoundCloud] lecteur', custom ? 'personnalisé' : 'intégré visible', {
+      NEXT_PUBLIC_USE_SC_EMBED: process.env.NEXT_PUBLIC_USE_SC_EMBED,
+    });
 
     loadScWidgetApi()
       .then(() => {
@@ -908,17 +912,7 @@ export default function Player() {
     // ou de modifier ses mentions (logo, lien vers le titre).
     innerContent = (
       <div className="container mx-auto flex flex-wrap items-center gap-3 px-4 py-2">
-        <Button
-          size="sm"
-          onClick={onClosePodcast}
-          variant="outline"
-          className={`flex items-center space-x-1 border-[var(--primary)]/30 ${
-            isDark ? 'text-white hover:bg-white/10' : 'text-[var(--foreground)] hover:bg-[var(--primary)]/10'
-          }`}
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span className="text-xs">{t('player.backToLive')}</span>
-        </Button>
+        <BackToLiveButton onClick={onClosePodcast} label={t('player.backToLive')} />
 
         {SC_SHOW_ARTWORK ? (
           <Link
@@ -993,17 +987,7 @@ export default function Player() {
           {activePlayer === 'live' || isOnDemand ? (
             <div className="flex flex-wrap items-center gap-3 w-full">
               {isOnDemand && (
-                <Button
-                  size="sm"
-                  onClick={onClosePodcast}
-                  variant="outline"
-                  className={`flex items-center space-x-1 border-[var(--primary)]/30 ${
-                    isDark ? 'text-white hover:bg-white/10' : 'text-[var(--foreground)] hover:bg-[var(--primary)]/10'
-                  }`}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span className="text-xs">{t('player.backToLive')}</span>
-                </Button>
+                <BackToLiveButton onClick={onClosePodcast} label={t('player.backToLive')} />
               )}
 
               <Button
@@ -1045,7 +1029,14 @@ export default function Player() {
               )}
 
               {/* Une seule ligne même sur mobile : le titre prend la place restante (et défile s'il est trop long) */}
-              <div className="min-w-[120px] flex-1 overflow-hidden sm:min-w-[200px]">
+              {/* Playlist choisie sur mobile : le titre passe sur sa propre ligne pour ne pas tout entasser */}
+              <div
+                className={
+                  isOnDemand
+                    ? 'w-full min-w-0 overflow-hidden sm:w-auto sm:min-w-[200px] sm:flex-1'
+                    : 'min-w-[120px] flex-1 overflow-hidden sm:min-w-[200px]'
+                }
+              >
                 <div className="animate-marquee whitespace-nowrap">
                   {displayTrack ? (
                     <div className="flex flex-nowrap items-center gap-x-2">
@@ -1073,34 +1064,7 @@ export default function Player() {
             <div className="flex flex-col w-full gap-3 sm:flex-row sm:items-center sm:gap-4">
               {/* Mobile : une seule rangée (retour, pochette, lecture, titre) puis la barre de progression */}
               <div className="flex items-center gap-3 sm:flex-wrap">
-                <Button
-                  size="sm"
-                  onClick={onClosePodcast}
-                  variant="outline"
-                  className={`flex items-center space-x-1 border-[var(--primary)]/30 ${
-                    isDark ? 'text-white hover:bg-white/10' : 'text-[var(--foreground)] hover:bg-[var(--primary)]/10'
-                  }`}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span className="sr-only text-xs sm:not-sr-only">{t("player.backToLive")}</span>
-                </Button>
-
-                {/* Pochette de l'épisode, lien vers sa page sur le site */}
-                {currentEpisode.artworkUrl ? (
-                  <Link
-                    href={getEpisodePageUrl(currentEpisode)}
-                    aria-label={currentEpisode.title}
-                    className="flex-shrink-0 rounded-md transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-primary/40"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={currentEpisode.artworkUrl}
-                      alt=""
-                      style={{ width: SC_ARTWORK_SIZE, height: SC_ARTWORK_SIZE }}
-                      className="block rounded-md object-cover"
-                    />
-                  </Link>
-                ) : null}
+                <BackToLiveButton onClick={onClosePodcast} label={t("player.backToLive")} />
 
                 <Button
                   variant="ghost"
@@ -1120,6 +1084,23 @@ export default function Player() {
                     <Play className="h-4 w-4 ml-0.5" />
                   )}
                 </Button>
+
+                {/* Pochette de l'épisode (après le bouton lecture, avant le titre), lien vers sa page sur le site */}
+                {currentEpisode.artworkUrl ? (
+                  <Link
+                    href={getEpisodePageUrl(currentEpisode)}
+                    aria-label={currentEpisode.title}
+                    className="flex-shrink-0 rounded-md transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-primary/40"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={currentEpisode.artworkUrl}
+                      alt=""
+                      style={{ width: SC_ARTWORK_SIZE, height: SC_ARTWORK_SIZE }}
+                      className="block rounded-md object-cover"
+                    />
+                  </Link>
+                ) : null}
 
                 {/* Même forme que le direct : titre en gras (lien vers l'épisode) • artiste */}
                 <div className="min-w-0 flex-1 overflow-hidden sm:min-w-[200px]">
@@ -1188,6 +1169,30 @@ export default function Player() {
     >
       {innerContent}
     </div>
+  );
+}
+
+// Retour au direct : juste la flèche et « LIVE », sans cadre, dans la police du site.
+// `label` n'est lu que par les lecteurs d'écran.
+function BackToLiveButton({ onClick, label }: { onClick: () => void; label: string }) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={`h-10 flex-shrink-0 gap-1.5 rounded-full border-0 px-3 shadow-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 ${
+        isDark
+          ? 'text-white hover:bg-white/10 hover:text-white'
+          : 'text-[var(--foreground)] hover:bg-[var(--primary)]/10'
+      }`}
+    >
+      <ArrowLeft className="h-4 w-4" />
+      <span className="text-xs font-medium tracking-wide">LIVE</span>
+    </Button>
   );
 }
 
