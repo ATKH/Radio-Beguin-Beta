@@ -21,7 +21,7 @@ const normalizeTitle = (value: string) =>
   value
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -63,10 +63,15 @@ export default async function Page() {
 
   // Nombre de colonnes réellement actives (Shows / News / Events) pour équilibrer la grille
   const activeColumns = [hasUpcomingShows, hasNews, hasEvents].filter(Boolean).length;
+
+  // Si Events est la seule section, on garde une grille à 2 colonnes pour qu'il
+  // ne s'étire pas sur toute la largeur : il reste dans la colonne de gauche.
+  // Dès qu'un show (ou une news) est présent, il passe naturellement à droite.
+  const eventsAlone = hasEvents && activeColumns === 1;
   const gridColsClass =
     activeColumns >= 3
       ? "lg:grid-cols-3"
-      : activeColumns === 2
+      : activeColumns === 2 || eventsAlone
       ? "lg:grid-cols-2"
       : "lg:grid-cols-1";
 
