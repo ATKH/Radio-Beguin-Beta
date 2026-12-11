@@ -34,6 +34,11 @@ type ManualEpisodesConfig = {
 
 const MANUAL_EPISODES: ManualEpisodesConfig = manual ?? {};
 
+export type FetchOptions = {
+  cachedEpisodes?: PodcastEpisode[];
+  refreshCount?: number; // Infinity = tout réviser
+};
+
 function applyEpisodeOverrides(episodes: PodcastEpisode[]): void {
   const map = PODCAST_OVERRIDES.episodes;
   if (!map) return;
@@ -391,7 +396,8 @@ async function fetchAllTracks(): Promise<SCTrack[]> {
     if (res.status === 401 || res.status === 403) {
       invalidateAccessToken();
       authFailures += 1;
-      if (authFailures >= 3) break;
+      // Erreur plutôt qu'une liste incomplète qui écraserait le cache
+      if (authFailures >= 3) throw new Error("SoundCloud (pistes) : accès refusé 3 fois");
       continue;
     }
 
@@ -399,7 +405,7 @@ async function fetchAllTracks(): Promise<SCTrack[]> {
 
     if (!res.ok) {
       console.warn("⚠️ fetchAllTracks échoue:", res.status, await res.text());
-      break;
+      throw new Error(`SoundCloud (pistes) : erreur ${res.status}`);
     }
 
     type SCListResponse = { collection?: SCTrack[]; next_href?: string | null };
@@ -479,15 +485,35 @@ async function populateEpisodeAudio(episode: PodcastEpisode, trackData: SCTrack)
   }
 }
 
-async function buildEpisodes(): Promise<PodcastEpisode[]> {
-  const tracks = await fetchAllTracks();
+async function buildEpisodes({
+  cachedEpisodes = [],
+  refreshCount = 20,
+}: FetchOptions): Promise<PodcastEpisode[]> {
+  const cache = new Map(cachedEpisodes.map(ep => [ep.id, ep]));
+
+  const tracks = (await fetchAllTracks())
+    .filter(track => {
+      if (track.sharing && track.sharing !== "public") return false;
+      const createdAt = new Date(track.created_at);
+      return Number.isNaN(createdAt.getTime()) || createdAt >= MIN_PUBLICATION_DATE;
+    })
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
   const episodes: PodcastEpisode[] = [];
 
-  for (const track of tracks) {
-    if (track.sharing && track.sharing !== "public") continue;
+  for (let index = 0; index < tracks.length; index++) {
+    const track = tracks[index];
+    const cached = cache.get(String(track.id));
 
-    const createdAt = new Date(track.created_at);
-    if (!Number.isNaN(createdAt.getTime()) && createdAt < MIN_PUBLICATION_DATE) continue;
+    // Ancien épisode déjà connu : infos à jour, audio repris du cache
+    if (index >= refreshCount && cached?.audioUrl) {
+      const episode = transformTrackToEpisode(track, track);
+      episode.audioUrl = cached.audioUrl;
+      episode.streamProtocol = cached.streamProtocol;
+      episode.trackAuthorization = episode.trackAuthorization ?? cached.trackAuthorization;
+      episodes.push(episode);
+      continue;
+    }
 
     let trackData = track;
     if (!track.media?.transcodings?.length) {
@@ -582,15 +608,15 @@ async function buildPlaylists(episodes: PodcastEpisode[]): Promise<PodcastPlayli
 
   while (url) {
     const token = await getAccessToken();
-        const res = await fetch(url, {
-          headers: { Authorization: `OAuth ${token}` },
+    const res = await fetch(url, {
+      headers: { Authorization: `OAuth ${token}` },
       cache: "no-store",
     });
 
     if (res.status === 401 || res.status === 403) {
       invalidateAccessToken();
       authFailures += 1;
-      if (authFailures >= 3) break;
+      if (authFailures >= 3) throw new Error("SoundCloud (playlists) : accès refusé 3 fois");
       continue;
     }
 
@@ -598,7 +624,7 @@ async function buildPlaylists(episodes: PodcastEpisode[]): Promise<PodcastPlayli
 
     if (!res.ok) {
       console.warn("⚠️ fetch playlists échoue:", res.status, await res.text());
-      break;
+      throw new Error(`SoundCloud (playlists) : erreur ${res.status}`);
     }
 
     type PlaylistResponse = { collection?: SCPlaylist[]; next_href?: string | null };
@@ -657,8 +683,10 @@ async function buildPlaylists(episodes: PodcastEpisode[]): Promise<PodcastPlayli
   return playlists;
 }
 
-export async function fetchAggregatedSoundCloudData(): Promise<PodcastAggregatedData> {
-  const episodes = await buildEpisodes();
+export async function fetchAggregatedSoundCloudData(
+  options: FetchOptions = {}
+): Promise<PodcastAggregatedData> {
+  const episodes = await buildEpisodes(options);
   const manualEpisodes = await buildManualEpisodes();
   const mergedEpisodes = mergeEpisodes(episodes, manualEpisodes);
   applyEpisodeOverrides(mergedEpisodes);
