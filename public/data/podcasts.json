@@ -1,6 +1,38 @@
 {
   "episodes": [
     {
+      "id": "2459073222",
+      "title": "Sieste Électronique #01 • La Grande Patricia (dec 2026)",
+      "artworkUrl": "https://i1.sndcdn.com/artworks-2tDtlrwLx3EVznOg-4Gx2HQ-t500x500.jpg",
+      "pubDate": "2026/12/17 16:50:03 +0000",
+      "link": "https://soundcloud.com/radiobeguin/sieste-lectronique-01-o-la?utm_medium=api&utm_campaign=social_sharing&utm_source=id_319510",
+      "description": "\"Sieste Électronique #01\nUn premier rendez-vous tout en douceur pour clôturer cette année, entre ambient, downtempo et sonorités électroniques chaleureuses. Une invitation au calme et à l'écoute attentive pour suspendre le temps le temps d'un mix.\n\nTracklist\nAriana Grande Saturn returns instrument \nPaulina fae Dreamswalker instrument \nPeter Gabriel Yes, it will go (Darkside mix)\nMatthew halsa lol Water street \nViken arman Reading from a secret \nFelix tapes Kurla 727 Interstellar \nI am a dragqueen -  monologue \nTinariwen Amous idraout assoul d'alwa\nMarket sound - Marrakech \nOum Fasl \nBakur quiebre\nBakur Karmir nur\nAriana Grande Saturn returns interlude\nNancy ajram Lya\nDana hourani Zuruni \nAziz maraka wein Rayheen \nGarawek Khaos intro ",
+      "tags": [
+        "Métro Boulot",
+        "ambient",
+        "downtempo"
+      ],
+      "audioUrl": "https://api.soundcloud.com/tracks/soundcloud:tracks:2459073222/streams/bd1a6faf-bbc8-476c-ae41-5de2b146dc9d/hls",
+      "streamProtocol": "hls",
+      "sharing": "public",
+      "trackAuthorization": null
+    },
+    {
+      "id": "2459057412",
+      "title": "TROUBLE/FÊTE #1 : Rencontre avec Warzou (dec 2026)",
+      "artworkUrl": "https://i1.sndcdn.com/artworks-ybC9X1pTJRm4XskT-m04slw-t500x500.jpg",
+      "pubDate": "2026/12/17 16:38:20 +0000",
+      "link": "https://soundcloud.com/radiobeguin/trouble-fete-1-rencontre-avec?utm_medium=api&utm_campaign=social_sharing&utm_source=id_319510",
+      "description": "Premier épisode de ma série TROUBLE/FÊTE, pour lequel j’ai eu le plaisir de recevoir mon premier invité, Warzou : designer, producteur, DJ et co-fondateur du label Big Science Records.\n\nNous avons discuté fête, musique et identité en évoquant PALMA, NVST, Peter Saville, Gustave Retour, GZ, Hyas, Soa420, Björk, Sade, Blawan, Slikback, 2nd Gen, The Prodigy, OHM Berlin, Mark Knekelhuis, Brodinski.\n\n/Big Science Records/ \n''L’idée de « Big Science », m’a sauté aux yeux en tombant sur le disque de Laurie Anderson, il me permettait de réunir plusieurs concepts que j’avais en tete: le principe de big science, dont la définition est « manière de faire de la recherche reposant sur de très gros budgets, des infrastructures lourdes et de vastes équipes, souvent à l'échelle internationale », imaginée après la seconde guerre, l’idée que le nom fasse référence a un disque important de la scene expérimentale/musique concrete (historiquement en reaction a la scene bruitiste, proche des mouvements fascistes d'avant guerre), et enfin, que cela puisse rendre hommage à cette femme qui s'est faite notamment, le porte-voix des artistes invisibilisées de sa generation. (voir le docu Sister with Transistors)''\n\n\nTracklist dans l'ordre d'apparition : \nWarzou - World still worth [Big Science Records]\nKangding Ray - Les marches [Invada] > sample de ponctuation tout au long du podcast\nNVST - Police star Pablo [Big Science Records]\nKangding Ray - Sirāt [Invada]\nThe Prodigy - Smack my bitch up [XL Recordings UK]\n2nd Gen - And;Or [NovaMute]",
+      "tags": [
+        "talk"
+      ],
+      "audioUrl": "https://api.soundcloud.com/tracks/soundcloud:tracks:2459057412/streams/f92ffb9e-ae86-46be-87cc-af1b1044d9a9/hls",
+      "streamProtocol": "hls",
+      "sharing": "public",
+      "trackAuthorization": null
+    },
+    {
       "id": "2452245366",
       "title": "Correspondances Sonores #3 • VHS (dec 2026)",
       "artworkUrl": "https://i1.sndcdn.com/artworks-E3t3PA8aE2gRYl8V-THDCfw-t500x500.jpg",
@@ -23471,6 +23503,64 @@
   ],
   "playlists": [
     {
+      "id": "2346967440",
+      "title": "Sièstes Éléctroniques • La Grande Patricia",
+      "artworkUrl": "https://i1.sndcdn.com/artworks-2tDtlrwLx3EVznOg-4Gx2HQ-t500x500.jpg",
+      "description": "",
+      "permalinkUrl": "https://soundcloud.com/radiobeguin/sets/si-stes-l-ctroniques-o-la?utm_medium=api&utm_campaign=social_sharing&utm_source=id_319510",
+      "trackCount": 1,
+      "tags": [],
+      "lastUpdated": "2026/12/18 17:26:28 +0000",
+      "episodeIds": [
+        "2459073222"
+      ],
+      "latestEpisode": {
+        "id": "2459073222",
+        "title": "Sieste Électronique #01 • La Grande Patricia (dec 2026)",
+        "artworkUrl": "https://i1.sndcdn.com/artworks-2tDtlrwLx3EVznOg-4Gx2HQ-t500x500.jpg",
+        "pubDate": "2026/12/17 16:50:03 +0000",
+        "link": "https://soundcloud.com/radiobeguin/sieste-lectronique-01-o-la?utm_medium=api&utm_campaign=social_sharing&utm_source=id_319510",
+        "description": "\"Sieste Électronique #01\nUn premier rendez-vous tout en douceur pour clôturer cette année, entre ambient, downtempo et sonorités électroniques chaleureuses. Une invitation au calme et à l'écoute attentive pour suspendre le temps le temps d'un mix.\n\nTracklist\nAriana Grande Saturn returns instrument \nPaulina fae Dreamswalker instrument \nPeter Gabriel Yes, it will go (Darkside mix)\nMatthew halsa lol Water street \nViken arman Reading from a secret \nFelix tapes Kurla 727 Interstellar \nI am a dragqueen -  monologue \nTinariwen Amous idraout assoul d'alwa\nMarket sound - Marrakech \nOum Fasl \nBakur quiebre\nBakur Karmir nur\nAriana Grande Saturn returns interlude\nNancy ajram Lya\nDana hourani Zuruni \nAziz maraka wein Rayheen \nGarawek Khaos intro ",
+        "tags": [
+          "Métro Boulot",
+          "ambient",
+          "downtempo"
+        ],
+        "audioUrl": "https://api.soundcloud.com/tracks/soundcloud:tracks:2459073222/streams/bd1a6faf-bbc8-476c-ae41-5de2b146dc9d/hls",
+        "streamProtocol": "hls",
+        "sharing": "public",
+        "trackAuthorization": null
+      }
+    },
+    {
+      "id": "2346921435",
+      "title": "TROUBLE/FÊTE • nonobstant",
+      "artworkUrl": "https://i1.sndcdn.com/artworks-IkWFim1CHYuKYHRn-ASco3A-t500x500.jpg",
+      "description": "",
+      "permalinkUrl": "https://soundcloud.com/radiobeguin/sets/trouble-f-te-o-nonobstant?utm_medium=api&utm_campaign=social_sharing&utm_source=id_319510",
+      "trackCount": 1,
+      "tags": [],
+      "lastUpdated": "2026/12/18 13:40:15 +0000",
+      "episodeIds": [
+        "2459057412"
+      ],
+      "latestEpisode": {
+        "id": "2459057412",
+        "title": "TROUBLE/FÊTE #1 : Rencontre avec Warzou (dec 2026)",
+        "artworkUrl": "https://i1.sndcdn.com/artworks-ybC9X1pTJRm4XskT-m04slw-t500x500.jpg",
+        "pubDate": "2026/12/17 16:38:20 +0000",
+        "link": "https://soundcloud.com/radiobeguin/trouble-fete-1-rencontre-avec?utm_medium=api&utm_campaign=social_sharing&utm_source=id_319510",
+        "description": "Premier épisode de ma série TROUBLE/FÊTE, pour lequel j’ai eu le plaisir de recevoir mon premier invité, Warzou : designer, producteur, DJ et co-fondateur du label Big Science Records.\n\nNous avons discuté fête, musique et identité en évoquant PALMA, NVST, Peter Saville, Gustave Retour, GZ, Hyas, Soa420, Björk, Sade, Blawan, Slikback, 2nd Gen, The Prodigy, OHM Berlin, Mark Knekelhuis, Brodinski.\n\n/Big Science Records/ \n''L’idée de « Big Science », m’a sauté aux yeux en tombant sur le disque de Laurie Anderson, il me permettait de réunir plusieurs concepts que j’avais en tete: le principe de big science, dont la définition est « manière de faire de la recherche reposant sur de très gros budgets, des infrastructures lourdes et de vastes équipes, souvent à l'échelle internationale », imaginée après la seconde guerre, l’idée que le nom fasse référence a un disque important de la scene expérimentale/musique concrete (historiquement en reaction a la scene bruitiste, proche des mouvements fascistes d'avant guerre), et enfin, que cela puisse rendre hommage à cette femme qui s'est faite notamment, le porte-voix des artistes invisibilisées de sa generation. (voir le docu Sister with Transistors)''\n\n\nTracklist dans l'ordre d'apparition : \nWarzou - World still worth [Big Science Records]\nKangding Ray - Les marches [Invada] > sample de ponctuation tout au long du podcast\nNVST - Police star Pablo [Big Science Records]\nKangding Ray - Sirāt [Invada]\nThe Prodigy - Smack my bitch up [XL Recordings UK]\n2nd Gen - And;Or [NovaMute]",
+        "tags": [
+          "talk"
+        ],
+        "audioUrl": "https://api.soundcloud.com/tracks/soundcloud:tracks:2459057412/streams/f92ffb9e-ae86-46be-87cc-af1b1044d9a9/hls",
+        "streamProtocol": "hls",
+        "sharing": "public",
+        "trackAuthorization": null
+      }
+    },
+    {
       "id": "2338280838",
       "title": "Dub Plate • Nino",
       "artworkUrl": "https://i1.sndcdn.com/artworks-opsuPMpmUUab0zT6-kyWNQQ-t500x500.jpg",
@@ -23630,7 +23720,7 @@
       "artworkUrl": "https://i1.sndcdn.com/artworks-E3t3PA8aE2gRYl8V-THDCfw-t500x500.jpg",
       "description": "DJ VHS Présente Correspondance Sonore \n\n''Ici c'est un peu comme un vidéo-club sonore. On y trouve de l'action, de l'émotion, des films d'auteur et parfois des ovnis, enfin bref tout genre de choses. Une sélection de musique principalement électronique, par dj VHS.\n\nDe la nouveauté et de l'ancien, pour un même objectif : le plaisir des oreilles.\n\nUn melting pot de mes dernières trouvailles, des albums qui m'ont forgé musicalement et des curiosités.''",
       "permalinkUrl": "https://soundcloud.com/radiobeguin/sets/correspondances-sonores?utm_medium=api&utm_campaign=social_sharing&utm_source=id_319510",
-      "trackCount": 2,
+      "trackCount": 3,
       "tags": [],
       "lastUpdated": "2026/12/08 09:42:29 +0000",
       "episodeIds": [
@@ -26117,7 +26207,7 @@
       "permalinkUrl": "https://soundcloud.com/radiobeguin/sets/beguin-live?utm_medium=api&utm_campaign=social_sharing&utm_source=id_319510",
       "trackCount": 44,
       "tags": [],
-      "lastUpdated": "2026/07/24 08:10:17 +0000",
+      "lastUpdated": "2026/12/17 08:55:00 +0000",
       "episodeIds": [
         "2346458729",
         "2347500152",
@@ -27388,9 +27478,9 @@
     "Italo",
     "Rock",
     "Musica Popular Brasileira",
+    "ambient",
     "Spiritual Jazz",
     "Afro House",
-    "ambient",
     "New Wave",
     "Appels de phares",
     "Dembow",
@@ -27428,8 +27518,8 @@
     "Boogie",
     "breaks",
     "Funk",
-    "Balearic House",
     "talk",
+    "Balearic House",
     "downtempo",
     "Gqom",
     "Latin Folk",
@@ -27587,5 +27677,5 @@
     "trip-hop",
     "UK funky"
   ],
-  "lastUpdated": "2026-12-11T12:27:50.942Z"
+  "lastUpdated": "2026-12-18T17:30:51.525Z"
 }
