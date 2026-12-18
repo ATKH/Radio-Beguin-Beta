@@ -68,6 +68,33 @@ function getReadableForeground(hex: string) {
   return luminance > 0.6 ? "#0a0a0a" : "#f5f5f5";
 }
 
+// Dégradés du ticker en mode sombre : [début, milieu, fin, bord droit, halo].
+// On choisit la famille selon la teinte de l'ambiance. Modifiez les codes ici.
+const DARK_TICKERS = {
+  sunset: ["#6d28d9", "#c0269f", "#f0466e", "#7c2ae8", "#ffb4c8"], // jaunes, oranges
+  berry: ["#4338ca", "#8b25c9", "#e11d74", "#5b2bd6", "#ff9ed8"], // roses, rouges
+  ultraviolet: ["#1d3fbf", "#6d28d9", "#c026d3", "#3730a3", "#d8b4fe"], // violets
+  electric: ["#3730a3", "#2563eb", "#0891b2", "#4f2fd0", "#93e6ff"], // bleus
+  lagoon: ["#1e40af", "#0e7490", "#059669", "#155e9c", "#99f6e4"], // verts
+} as const;
+
+function getDarkTicker(hex: string) {
+  const clean = hex.replace("#", "");
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(clean.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const delta = max - Math.min(r, g, b);
+  if (delta === 0) return DARK_TICKERS.ultraviolet;
+
+  let hue = max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+  hue = (hue * 60 + 360) % 360;
+
+  if (hue >= 20 && hue < 70) return DARK_TICKERS.sunset;
+  if (hue >= 70 && hue < 190) return DARK_TICKERS.lagoon;
+  if (hue >= 190 && hue < 245) return DARK_TICKERS.electric;
+  if (hue >= 245 && hue < 300) return DARK_TICKERS.ultraviolet;
+  return DARK_TICKERS.berry;
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
   const [paletteIndex, setPaletteIndex] = useState<number>(0);
@@ -107,9 +134,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     const isDark = theme === "dark";
 
-    const primary = isDark ? mixColor(palette.primary, "#ffffff", 0.35) : palette.primary;
-    const primaryHover = isDark ? mixColor(palette.primaryHover, "#ffffff", 0.5) : palette.primaryHover;
-    const accent = isDark ? mixColor(palette.accent, "#ffffff", 0.3) : palette.accent;
+    const primary = isDark ? mixColor(palette.primary, "#ffffff", 0.2) : palette.primary;
+    const primaryHover = isDark ? mixColor(palette.primaryHover, "#ffffff", 0.35) : palette.primaryHover;
+    const accent = isDark ? mixColor(palette.accent, "#ffffff", 0.2) : palette.accent;
     const foreground = isDark ? "#f6f6f6" : palette.foreground;
     const primaryForeground = isDark ? "#050505" : getReadableForeground(primary);
 
@@ -120,17 +147,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty("--primary-foreground", primaryForeground);
 
     if (isDark) {
-      const coolViolet = mixColor(palette.accent, "#6366f1", 0.45);
-      const oceanBlue = mixColor(palette.primary, "#38bdf8", 0.4);
-      const softMagenta = mixColor(palette.accent, "#f472b6", 0.35);
-      const indigoNight = mixColor(palette.primary, "#312e81", 0.35);
-      const glowAccent = mixColor(palette.accent, "#a5f3fc", 0.3);
+      // Luminosité du ticker sombre : plus le 0.25 est haut, plus il est sombre
+      const [from, mid, to, end, glow] = getDarkTicker(palette.primary).map((c) => mixColor(c, "#050505", 0.27));
 
-      root.style.setProperty("--ticker-from", adjustAlpha(coolViolet, 0.85));
-      root.style.setProperty("--ticker-mid", adjustAlpha(oceanBlue, 0.8));
-      root.style.setProperty("--ticker-to", adjustAlpha(softMagenta, 0.78));
-      root.style.setProperty("--ticker-end", adjustAlpha(indigoNight, 0.82));
-      root.style.setProperty("--ticker-highlight", adjustAlpha(glowAccent, 0.24));
+      root.style.setProperty("--ticker-from", adjustAlpha(from, 0.95));
+      root.style.setProperty("--ticker-mid", adjustAlpha(mid, 0.95));
+      root.style.setProperty("--ticker-to", adjustAlpha(to, 0.95));
+      root.style.setProperty("--ticker-end", adjustAlpha(end, 0.95));
+      root.style.setProperty("--ticker-highlight", adjustAlpha(glow, 0.1));
       root.style.setProperty("--ticker-foreground", "#f8f9ff");
       const vivid = mixColor(palette.primary, "#9da5ff", 0.4);
       root.style.setProperty("--schedule-highlight", vivid);

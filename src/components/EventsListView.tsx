@@ -16,7 +16,7 @@ function formatDate(dateStr, locale) {
   return formatter.format(date);
 }
 
-function EventCard({ event, locale, muted }) {
+function EventCard({ event, locale }) {
   const title = getLocalizedEventText(event, "title", locale);
   const shortDescription = getLocalizedEventText(event, "shortDescription", locale);
 
@@ -26,7 +26,7 @@ function EventCard({ event, locale, muted }) {
   const srcH = imgurImage(event.image, "h");
 
   return (
-    <div className={`flex flex-col items-center text-center ${muted ? "opacity-70" : ""}`}>
+    <div className="flex flex-col items-center text-center">
       {event.image && (
         <div className="w-full mb-4 flex items-center justify-center px-2">
           <Link href={`/events/${event.slug}`} className="block w-full max-w-[260px] md:max-w-xs">
@@ -47,7 +47,7 @@ function EventCard({ event, locale, muted }) {
       <div className="w-full">
         <p className="text-xs uppercase tracking-wide text-foreground/50 mb-1">
           {formatDate(event.date, locale)}
-          {event.time ? ` \u00b7 ${event.time}` : ""}
+          {event.time ? ` · ${event.time}` : ""}
         </p>
         <Link href={`/events/${event.slug}`}>
           <h2 className="font-semibold text-lg mb-1 hover:underline">{title}</h2>
@@ -90,7 +90,7 @@ export default function EventsListView({ events, pastEvents }) {
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
             {pastEvents.map((event) => (
-              <EventCard key={event.id} event={event} locale={locale} muted />
+              <EventCard key={event.id} event={event} locale={locale} />
             ))}
           </div>
         </div>

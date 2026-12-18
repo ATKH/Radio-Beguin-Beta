@@ -11,13 +11,13 @@
   --foreground: #0a0a0a;
   --foreground-strong: #060607;
   --muted-foreground: #3f3f4a;
-  --background: #fffdfc;
-  --surface: #fffcf8;
-  --surface-muted: rgba(255, 252, 247, 0.92);
-  --surface-strong: rgba(255, 252, 247, 0.97);
+  --background: #fdf6ea;
+  --surface: #fef8ee;
+  --surface-muted: rgba(254, 248, 238, 0.92);
+  --surface-strong: rgba(254, 248, 238, 0.97);
   --border: rgba(109, 40, 217, 0.25);
   --muted: rgba(109, 40, 217, 0.08);
-  --white: #ffffff;
+  --white: #fffbf4;
   --range-bg: rgba(109, 40, 217, 0.2);
   --ticker-highlight: rgba(255, 255, 255, 0.45);
   --schedule-highlight: #111111;
@@ -32,13 +32,13 @@
   --foreground: #0a0a0a;
   --foreground-strong: #060607;
   --muted-foreground: #3f3f4a;
-  --background: #fffdfc;
-  --surface: #fffcf8;
-  --surface-muted: rgba(255, 252, 247, 0.92);
-  --surface-strong: rgba(255, 252, 247, 0.97);
+  --background: #fdf6ea;
+  --surface: #fef8ee;
+  --surface-muted: rgba(254, 248, 238, 0.92);
+  --surface-strong: rgba(254, 248, 238, 0.97);
   --border: rgba(109, 40, 217, 0.25);
   --muted: rgba(109, 40, 217, 0.08);
-  --white: #ffffff;
+  --white: #fffbf4;
   --range-bg: rgba(109, 40, 217, 0.2);
   --ticker-highlight: rgba(255, 255, 255, 0.45);
   --schedule-highlight: #111111;
@@ -68,6 +68,15 @@
   --ticker-highlight: rgba(148, 233, 255, 0.22);
   --schedule-highlight: #e7e7ff;
   --schedule-highlight-glow: rgba(135, 171, 255, 0.28);
+}
+
+/* Fond clair teinté par la couleur d'accent (suit le ticker) */
+html:not(.theme-dark) body:not(.theme-dark) {
+  --background: color-mix(in srgb, var(--primary) 7%, white);
+  --surface: color-mix(in srgb, var(--primary) 5%, white);
+  --surface-muted: color-mix(in srgb, var(--surface) 92%, transparent);
+  --surface-strong: color-mix(in srgb, var(--surface) 97%, transparent);
+  --white: color-mix(in srgb, var(--primary) 3%, white);
 }
 
 /* Styles globaux */
